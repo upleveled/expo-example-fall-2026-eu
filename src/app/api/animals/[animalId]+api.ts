@@ -1,13 +1,16 @@
+import { parse } from 'cookie';
+import { getValidSession } from '../../../../database/sessions.ts';
 import {
-  deleteAnimalInsecure,
+  deleteAnimal,
+  getAnimal,
   getAnimalInsecure,
-  updateAnimalInsecure,
-} from '../../../../database/animals';
-import { ExpoApiResponse } from '../../../../ExpoApiResponse';
+  updateAnimal,
+} from '../../../../database/animals.ts';
+import { ExpoApiResponse } from '../../../../ExpoApiResponse.ts';
 import {
   type Animal,
   animalSchema,
-} from '../../../../migrations/00000-createTableAnimals';
+} from '../../../../migrations/00000-createTableAnimals.ts';
 
 export type AnimalResponseBodyGet =
   | {
@@ -30,15 +33,33 @@ export async function GET(
     );
   }
 
-  const animal = await getAnimalInsecure(animalId);
+  const cookies = parse(request.headers.get('cookie') || '');
+  const sessionToken = cookies.sessionToken;
 
-  if (!animal) {
+  if (!sessionToken || !(await getValidSession(sessionToken))) {
     return ExpoApiResponse.json(
       {
-        error: `No animal with id ${params.animalId} found`,
+        error: 'Authentication required',
       },
       {
-        status: 404,
+        status: 401,
+      },
+    );
+  }
+
+  const animal = await getAnimal(sessionToken, animalId);
+
+  if (!animal) {
+    const existingAnimal = await getAnimalInsecure(animalId);
+
+    return ExpoApiResponse.json(
+      {
+        error: existingAnimal
+          ? 'Access denied'
+          : `No animal with id ${params.animalId} found`,
+      },
+      {
+        status: existingAnimal ? 403 : 404,
       },
     );
   }
@@ -67,6 +88,20 @@ export async function PUT(
     );
   }
 
+  const cookies = parse(request.headers.get('cookie') || '');
+  const sessionToken = cookies.sessionToken;
+
+  if (!sessionToken || !(await getValidSession(sessionToken))) {
+    return ExpoApiResponse.json(
+      {
+        error: 'Authentication required',
+      },
+      {
+        status: 401,
+      },
+    );
+  }
+
   const requestBody = await request.json();
   const result = animalSchema.safeParse(requestBody);
 
@@ -91,7 +126,7 @@ export async function PUT(
     );
   }
 
-  const animal = await updateAnimalInsecure({
+  const animal = await updateAnimal(sessionToken, {
     id: animalId,
     ...result.data.animal,
   });
@@ -102,7 +137,7 @@ export async function PUT(
         error: 'Cannot update animal',
       },
       {
-        status: 500,
+        status: 401,
       },
     );
   }
@@ -131,6 +166,20 @@ export async function DELETE(
     );
   }
 
+  const cookies = parse(request.headers.get('cookie') || '');
+  const sessionToken = cookies.sessionToken;
+
+  if (!sessionToken || !(await getValidSession(sessionToken))) {
+    return ExpoApiResponse.json(
+      {
+        error: 'Authentication required',
+      },
+      {
+        status: 401,
+      },
+    );
+  }
+
   const existingAnimal = await getAnimalInsecure(animalId);
   if (!existingAnimal) {
     return ExpoApiResponse.json(
@@ -141,7 +190,7 @@ export async function DELETE(
     );
   }
 
-  const animal = await deleteAnimalInsecure({
+  const animal = await deleteAnimal(sessionToken, {
     id: animalId,
   });
 
@@ -151,7 +200,7 @@ export async function DELETE(
         error: 'Cannot delete animal',
       },
       {
-        status: 500,
+        status: 401,
       },
     );
   }
