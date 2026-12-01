@@ -1,6 +1,6 @@
 import path from 'node:path';
-import { createRequestHandler } from 'expo-server/adapter/vercel';
+import { createRequestHandler } from '../util/expoServerVercel.cjs';
 
 export default createRequestHandler({
-  build: path.join(__dirname, '../dist/server'),
+  build: path.join(import.meta.dirname, '../dist/server'),
 });
