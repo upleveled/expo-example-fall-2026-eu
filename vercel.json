@@ -1,5 +1,5 @@
 {
-  "buildCommand": "sed -i '/\"target\": \"ESNext\",/a\\    \"verbatimModuleSyntax\": false,' tsconfig.json && pnpm migrate up && expo export --platform web && sed -i 's/\"type\": \"module\"/\"type\": \"commonjs\"/' package.json",
+  "buildCommand": "sed -i '/\"target\": \"ESNext\",/a\\    \"verbatimModuleSyntax\": false,' tsconfig.json && pnpm migrate up && expo export --platform web",
   "outputDirectory": "dist/client",
   "functions": {
     "api/index.ts": {
